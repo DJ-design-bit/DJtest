@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASC-FL资产管理助手 v2.0.4</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--primary:#1a365d;--primary-dark:#0f2942;--primary-light:#2c5282;
+--accent-start:#e53e3e;--accent-mid:#dd6b20;--accent-end:#d69e2e;
+--accent:#c53030;--success:#38a169;--warning:#d69e2e;--danger:#e53e3e;
+--bg:#f7fafc;--card-bg:#fff;--text:#1a202c;--text-light:#718096;
+--border:#e2e8f0;--shadow:0 4px 6px -1px rgba(0,0,0,.1);
+--shadow-lg:0 10px 15px -3px rgba(0,0,0,.1);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text)}
+.container{display:flex;height:100vh}
+
+/* 侧边栏 */
+.sidebar{width:260px;background:linear-gradient(180deg,var(--primary) 0%,var(--primary-dark) 100%);color:#fff;display:flex;flex-direction:column;box-shadow:var(--shadow-lg);position:relative}
+.logo-area{padding:20px;border-bottom:1px solid rgba(255,255,255,.1);text-align:center}
+.logo{display:flex;align-items:center;gap:12px;justify-content:center;flex-direction:column}
+.logo-img{width:40%;max-width:90px;height:auto;border-radius:8px;background:#fff;padding:6px;margin-bottom:12px}
+.logo-title{font-size:14px;font-weight:700;color:#fff;margin-top:8px;letter-spacing:1px}
+
+/* 用户信息区域 */
+.user-section{padding:16px 20px;border-top:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.15)}
+.user-info{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.user-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent-start) 0%,var(--accent-mid) 100%);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
+.user-meta{flex:1}
+.user-name{font-size:14px;font-weight:600}
+.user-role{font-size:12px;opacity:.8}
+.role-admin{color:#ffd700}
+.role-operator{color:#90cdf4}
+.role-guest{color:#a0aec0}
+
+/* 权限提示 */
+.permission-hint{background:rgba(255,255,255,.1);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.5;margin-bottom:8px}
+.permission-hint.admin{border-left:3px solid var(--success)}
+.permission-hint.operator{border-left:3px solid #3182ce}
+.permission-hint.guest{border-left:3px solid #718096}
+
+.user-actions{display:flex;gap:8px}
+.user-actions button{flex:1;padding:8px 12px;border:none;border-radius:6px;font-size:12px;cursor:pointer;transition:all .2s}
+.btn-logout{background:rgba(255,255,255,.15);color:#fff}
+.btn-logout:hover{background:rgba(255,255,255,.25)}
+.btn-switch{background:rgba(255,255,255,.1);color:#fff}
+.btn-switch:hover{background:rgba(255,255,255,.2)}
+
+.nav{flex:1;padding:16px 0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:12px;padding:14px 20px;margin:4px 12px;border-radius:8px;cursor:pointer;transition:all .2s;font-size:14px}
+.nav-item:hover{background:rgba(255,255,255,.08)}
+.nav-item.active{background:linear-gradient(90deg,rgba(229,62,62,.2) 0%,rgba(221,107,32,.1) 100%);border-left:3px solid var(--accent-start)}
+.nav-item .icon{width:20px;text-align:center;font-size:16px}
+.nav-item.disabled{opacity:.4;cursor:not-allowed}
+.nav-item.disabled:hover{background:transparent}
+
+.main{flex:1;overflow:auto;padding:28px 32px}
+.page{display:none}.page.active{display:block}
+.page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.page-header h1{font-size:26px;font-weight:700;color:var(--primary)}
+.page-header .subtitle{color:var(--text-light);font-size:13px;margin-top:4px}
+
+/* 统计卡片 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--card-bg);border-radius:12px;padding:20px;box-shadow:var(--shadow);border:1px solid var(--border);position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px}
+.stat-card.s-in::before{background:linear-gradient(90deg,var(--success),#48bb78)}
+.stat-card.s-re::before{background:linear-gradient(90deg,#3182ce,#4299e1)}
+.stat-card.s-rp::before{background:linear-gradient(90deg,var(--warning),#ecc94b)}
+.stat-card.s-di::before{background:linear-gradient(90deg,#718096,#a0aec0)}
+.stat-card.s-sc::before{background:linear-gradient(90deg,var(--danger),#fc8181)}
+.stat-card.s-total::before{background:linear-gradient(90deg,var(--accent-start),var(--accent-end))}
+.stat-card .label{font-size:11px;color:var(--text-light);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.stat-card .value{font-size:32px;font-weight:700;color:var(--primary)}
+
+/* 过滤器 */
+.filter-bar{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;align-items:center}
+.filter-bar input,.filter-bar select{padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:14px;min-width:160px;background:var(--card-bg)}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s}
+.btn-primary{background:linear-gradient(135deg,var(--accent-start) 0%,var(--accent-mid) 100%);color:#fff;box-shadow:0 4px 12px rgba(229,62,62,.25)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(229,62,62,.35)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-secondary{background:var(--card-bg);color:var(--primary);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--bg)}
+
+/* 资产卡片 - v2.0.2 缩小10% */
+.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(324px,1fr));gap:14px}
+.asset-card{background:var(--card-bg);border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden;cursor:pointer;transition:all .2s;position:relative;font-size:0.9em}
+.asset-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.asset-card.readonly{cursor:default}
+.asset-card.readonly:hover{transform:none;box-shadow:var(--shadow)}
+.asset-card .header{padding:16px 18px;background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%);color:#fff;position:relative}
+.asset-card .type{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.15);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:500}
+.asset-card .id{font-size:18px;font-weight:600;margin-bottom:2px}
+.asset-card .name{font-size:18px;font-weight:600}
+.asset-card .body{padding:16px}
+.asset-card .serial-row{display:flex;justify-content:space-between;margin-bottom:10px;font-size:11px;color:var(--text-light)}
+.asset-card .serial-row b{color:var(--text);font-size:12px}
+.asset-card .history-preview{background:var(--bg);border-radius:8px;padding:12px;margin:12px 0;font-size:12px}
+.asset-card .history-preview .label{font-size:10px;color:var(--text-light);margin-bottom:6px}
+.asset-card .history-preview .content{color:var(--primary);font-weight:500;line-height:1.4}
+.asset-card .history-preview .time{font-size:10px;color:var(--text-light);margin-top:4px}
+.asset-card .footer{display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border)}
+
+/* 状态标签 */
+.status{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600}
+.status::before{content:'';width:8px;height:8px;border-radius:50%}
+.st-in{background:#c6f6d5;color:#22543d}.st-in::before{background:var(--success)}
+.st-re{background:#bee3f8;color:#2c5282}.st-re::before{background:#3182ce}
+.st-rp{background:#fefcbf;color:#744210}.st-rp::before{background:var(--warning)}
+.st-di{background:#e2e8f0;color:#4a5568}.st-di::before{background:#718096}
+.st-sc{background:#fed7d7;color:#742a2a}.st-sc::before{background:var(--danger)}
+
+/* 报表表格 */
+.report-table{width:100%;background:var(--card-bg);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--border)}
+.report-table table{width:100%;border-collapse:collapse;font-size:13px}
+.report-table th{background:linear-gradient(180deg,var(--primary) 0%,var(--primary-light) 100%);color:#fff;padding:14px 16px;text-align:left;font-weight:600;font-size:12px;letter-spacing:.5px}
+.report-table td{padding:14px 16px;border-bottom:1px solid var(--border)}
+.report-table tr:hover td{background:var(--bg)}
+.report-table .asset-code{font-weight:600;color:var(--primary);font-family:monospace}
+.report-table .model{font-weight:500}
+.report-table .life-data{font-size:11px;color:var(--text-light);margin-top:4px}
+.report-table .life-data span{margin-right:12px}
+
+/* 时间线 */
+.timeline-container{background:var(--card-bg);border-radius:12px;padding:24px;box-shadow:var(--shadow);border:1px solid var(--border)}
+.timeline{position:relative;padding-left:28px}
+.timeline::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--accent-start) 0%,var(--accent-mid) 50%,var(--accent-end) 100%)}
+.timeline-item{position:relative;padding-bottom:24px}
+.timeline-item::before{content:'';position:absolute;left:-24px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--card-bg);border:3px solid var(--accent-mid)}
+.timeline-item .time{font-size:12px;color:var(--text-light);margin-bottom:4px}
+.timeline-item .time .date{font-weight:600;color:var(--primary)}
+.timeline-item .content{background:var(--bg);padding:16px;border-radius:10px;border:1px solid var(--border)}
+.timeline-item .content .title{font-weight:600;color:var(--primary);margin-bottom:6px}
+.timeline-item .content .desc{font-size:13px;color:var(--text-light)}
+.timeline-item .life-changes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border)}
+.timeline-item .life-change{display:flex;justify-content:space-between;font-size:12px}
+
+/* 空状态 */
+.empty{text-align:center;padding:60px 40px;color:var(--text-light)}
+.empty-icon{font-size:56px;margin-bottom:20px;opacity:.5}
+
+/* 模态框 */
+.modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(26,54,93,.6);backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center;padding:20px}
+.modal.active{display:flex}
+.modal-content{background:var(--card-bg);border-radius:16px;width:100%;max-width:920px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 25px 50px -12px rgba(0,0,0,.25)}
+.modal-header{padding:20px 24px;background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%);color:#fff;display:flex;justify-content:space-between;align-items:center}
+.modal-header h3{font-size:18px;font-weight:600}
+.modal-close{width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);border:none;border-radius:8px;color:#fff;font-size:20px;cursor:pointer}
+.modal-body{padding:24px;overflow-y:auto;flex:1}
+.modal-footer{padding:18px 24px;border-top:1px solid var(--border);display:flex;gap:12px;justify-content:flex-end;background:var(--bg)}
+
+/* 表单 */
+.form-section{margin-bottom:24px}
+.form-section h4{font-size:14px;font-weight:600;color:var(--primary);margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid var(--border)}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+.form-group{display:flex;flex-direction:column}
+.form-group.full{grid-column:1/-1}
+.form-group label{font-size:12px;font-weight:500;color:var(--text-light);margin-bottom:6px}
+.form-group label .required{color:var(--accent)}
+.form-group input,.form-group select,.form-group textarea{padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--card-bg)}
+.form-group textarea{resize:vertical;min-height:100px}
+
+/* LLP区域 */
+.llp-section{background:linear-gradient(135deg,#fff5f5 0%,#fffaf0 100%);border:1px solid #fed7d7;border-radius:12px;padding:20px;margin:16px 0}
+.llp-section h5{font-size:13px;font-weight:600;color:var(--accent);margin-bottom:16px}
+
+/* 详情页 */
+.detail-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;padding-bottom:20px;border-bottom:2px solid var(--border)}
+.detail-header .info h2{font-size:24px;font-weight:700;color:var(--primary);margin-bottom:6px}
+.detail-header .info .meta{color:var(--text-light);font-size:14px}
+.detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.detail-card{background:var(--bg);border-radius:12px;padding:20px;border:1px solid var(--border)}
+.detail-card h4{font-size:14px;font-weight:600;color:var(--primary);margin-bottom:16px}
+.detail-card .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+.detail-card .row .label{color:var(--text-light)}
+.detail-card .row .value{font-weight:600;color:var(--primary)}
+
+/* 状态选择 */
+.status-select{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.status-btn{flex:1;min-width:100px;padding:12px 16px;border:2px solid var(--border);border-radius:10px;background:var(--card-bg);cursor:pointer;transition:all .2s;text-align:center;font-size:13px;font-weight:500}
+.status-btn.active{border-color:var(--accent);background:linear-gradient(135deg,#fff5f5 0%,#fffaf0 100%);color:var(--accent)}
+
+/* 文件管理 */
+.file-list-item{display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;transition:all .2s}
+.file-list-item:hover{border-color:var(--accent-mid)}
+.file-list-item .file-info{display:flex;align-items:center;gap:12px;flex:1}
+.file-list-item .file-icon{font-size:24px}
+.file-list-item .file-meta{flex:1}
+.file-list-item .file-name{font-weight:600;font-size:13px;color:var(--primary);margin-bottom:2px}
+.file-list-item .file-desc{font-size:11px;color:var(--text-light)}
+.file-list-item .file-actions{display:flex;gap:8px}
+.file-upload-area{margin-top:12px;border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:all .2s}
+.file-upload-area:hover{background:var(--bg);border-color:var(--accent-mid)}
+.file-upload-area.dragover{background:#fff5f5;border-color:var(--accent-start)}
+.file-input{display:none}
+.empty-files{text-align:center;padding:24px;color:var(--text-light);font-size:13px}
+
+/* 登录模态框 */
+.login-modal .modal-content{max-width:420px}
+.login-form{padding:20px 0}
+.login-hint{background:#f7fafc;border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:20px;font-size:13px;line-height:1.8}
+.login-hint strong{color:var(--primary);display:block;margin-bottom:8px}
+
+/* 用户管理 */
+.user-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.user-card{background:var(--card-bg);border-radius:12px;padding:20px;box-shadow:var(--shadow);border:1px solid var(--border)}
+.user-card .header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.user-card .avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;font-weight:600}
+.user-card .avatar.admin{background:linear-gradient(135deg,#e53e3e 0%,#dd6b20 100%)}
+.user-card .avatar.operator{background:linear-gradient(135deg,#3182ce 0%,#4299e1 100%)}
+.user-card .avatar.guest{background:linear-gradient(135deg,#718096 0%,#a0aec0 100%)}
+.user-card .info{flex:1}
+.user-card .name{font-size:16px;font-weight:600;color:var(--primary)}
+.user-card .username{font-size:13px;color:var(--text-light)}
+.user-card .meta{display:flex;gap:16px;font-size:13px;color:var(--text-light);margin-bottom:16px}
+.user-card .actions{display:flex;gap:8px}
+.user-card .actions button{padding:6px 12px;font-size:12px}
+.role-badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;color:#fff;font-weight:500}
+.role-badge.admin{background:linear-gradient(135deg,#e53e3e 0%,#dd6b20 100%)}
+.role-badge.operator{background:linear-gradient(135deg,#3182ce 0%,#4299e1 100%)}
+.role-badge.guest{background:linear-gradient(135deg,#718096 0%,#a0aec0 100%)}
+
+/* 只读提示 */
+.readonly-notice{background:#f7fafc;border:1px dashed var(--border);border-radius:8px;padding:12px 16px;margin-bottom:20px;display:flex;align-items:center;gap:12px;color:var(--text-light);font-size:13px}
+.readonly-notice .icon{font-size:20px}
+</style>
+</head>
+<body>
+<div class="container">
+<aside class="sidebar">
+<div class="logo-area">
+<div class="logo">
+<img src="logo.jpg" class="logo-img" alt="公司Logo">
+<div class="logo-title">CASC-FL 资产管理助手</div>
+</div>
+</div>
+
+<nav class="nav">
+<div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard"><span class="icon">📊</span>资产概览</div>
+<div class="nav-item" onclick="showPage('assets')" id="nav-assets"><span class="icon">🛩️</span>资产卡片</div>
+<div class="nav-item" onclick="showPage('report')" id="nav-report"><span class="icon">📋</span>资产报表</div>
+<div class="nav-item" onclick="showPage('timeline')" id="nav-timeline"><span class="icon">📝</span>流转记录</div>
+<div class="nav-item" onclick="showPage('files')" id="nav-files"><span class="icon">📎</span>技术文件</div>
+<div class="nav-item" onclick="showAddModal()" id="nav-add" style="display:none"><span class="icon">➕</span>登记新资产</div>
+<div class="nav-item admin-only" onclick="showPage('users')" id="nav-users" style="display:none"><span class="icon">👥</span>用户管理</div>
+</nav>
+
+<!-- 用户信息区 -->
+<div class="user-section" id="userSection">
+<div class="user-info">
+<div class="user-avatar" id="userAvatar">👤</div>
+<div class="user-meta">
+<div class="user-name" id="userName">未登录</div>
+<div class="user-role" id="userRole">-</div>
+</div>
+</div>
+<div class="permission-hint" id="permissionHint">
+请先登录以使用系统
+</div>
+<div class="user-actions">
+<button class="btn-logout" id="loginBtn" onclick="showLoginModal()">登录</button>
+</div>
+</div>
+</aside>
+
+<main class="main">
+<!-- 资产概览 -->
+<div class="page active" id="page-dashboard">
+<div class="page-header">
+<div><h1>资产概览</h1><div class="subtitle">实时掌握飞机与发动机资产状态及LLP数据</div></div>
+<button class="btn btn-primary" onclick="showAddModal()" id="btn-add-asset" style="display:none">➕ 登记新资产</button>
+</div>
+<div class="stats">
+<div class="stat-card s-in"><div class="label">在库</div><div class="value" id="stat-in">0</div></div>
+<div class="stat-card s-re"><div class="label">出租中</div><div class="value" id="stat-re">0</div></div>
+<div class="stat-card s-rp"><div class="label">维修中</div><div class="value" id="stat-rp">0</div></div>
+<div class="stat-card s-di"><div class="label">已处置</div><div class="value" id="stat-di">0</div></div>
+<div class="stat-card s-sc"><div class="label">已报废</div><div class="value" id="stat-sc">0</div></div>
+<div class="stat-card s-total"><div class="label">资产总数</div><div class="value" id="stat-total">0</div></div>
+</div>
+<div class="timeline-container">
+<h4 style="margin-bottom:16px;font-size:16px">📈 最近状态变更</h4>
+<div id="recent-changes"><div class="empty"><div class="empty-icon">📭</div><h3>暂无变更记录</h3></div></div>
+</div>
+</div>
+
+<!-- 资产卡片 -->
+<div class="page" id="page-assets">
+<div class="page-header"><div><h1>资产卡片</h1><div class="subtitle">点击卡片查看详情、变更状态及更新LLP数据</div></div></div>
+<div class="readonly-notice" id="assets-readonly-notice" style="display:none">
+<span class="icon">🔒</span>
+<span>您当前以访客身份登录，仅可查看资产信息，无法进行修改操作</span>
+</div>
+<div class="filter-bar">
+<input type="text" id="search-asset" placeholder="搜索编号/型号/序列号..." onkeyup="renderAssets()">
+<select id="filter-type" onchange="renderAssets()"><option value="">全部类型</option><option value="engine">发动机</option><option value="aircraft">飞机</option></select>
+<select id="filter-status" onchange="renderAssets()"><option value="">全部状态</option><option value="instock">在库</option><option value="rented">出租出库</option><option value="repair">维修出库</option><option value="disposed">处置出库</option><option value="scrap">报废出库</option></select>
+<button class="btn btn-primary" onclick="showAddModal()" id="btn-add-asset2" style="display:none">➕ 登记新资产</button>
+</div>
+<div id="asset-list" class="asset-grid"></div>
+</div>
+
+<!-- 资产报表 -->
+<div class="page" id="page-report">
+<div class="page-header">
+<div><h1>资产报表</h1><div class="subtitle">全部资产状态一览，点击行查看详情</div></div>
+<div style="display:flex;gap:10px">
+<button class="btn btn-secondary" onclick="exportReport('csv')">📥 导出CSV</button>
+<button class="btn btn-secondary" onclick="exportReport('json')">📥 导出JSON</button>
+</div>
+</div>
+<div class="filter-bar">
+<input type="text" id="report-search" placeholder="搜索资产编号、型号、序列号..." onkeyup="renderReport()">
+<select id="report-type" onchange="renderReport()"><option value="">全部类型</option><option value="engine">发动机</option><option value="aircraft">飞机</option></select>
+<select id="report-status" onchange="renderReport()"><option value="">全部状态</option><option value="instock">在库</option><option value="rented">出租出库</option><option value="repair">维修出库</option><option value="disposed">处置出库</option><option value="scrap">报废出库</option></select>
+<select id="report-sort" onchange="renderReport()"><option value="code">按编号排序</option><option value="model">按型号排序</option><option value="status">按状态排序</option><option value="update">按更新时间排序</option></select>
+</div>
+<div class="report-table" style="overflow-x:auto">
+<table style="min-width:1400px">
+<thead><tr><th>资产编号</th><th>类型</th><th>型号</th><th>序列号</th><th>制造商</th><th>生产日期</th><th>当前状态</th><th>TSN</th><th>CSN</th><th>TSO</th><th>CSO</th><th>登记人</th><th>登记日期</th><th>最后更新</th></tr></thead>
+<tbody id="report-body"></tbody>
+</table>
+</div>
+</div>
+
+<!-- 流转记录 -->
+<div class="page" id="page-timeline">
+<div class="page-header"><div><h1>流转记录</h1><div class="subtitle">资产全生命周期状态变更及LLP数据变化历史</div></div></div>
+<div class="filter-bar">
+<input type="text" id="timeline-search" placeholder="搜索资产编号或名称..." onkeyup="renderTimeline()">
+<select id="timeline-type" onchange="renderTimeline()"><option value="">全部类型</option><option value="instock">入库登记</option><option value="rented">出租</option><option value="repair">维修</option><option value="disposed">处置</option><option value="scrap">报废</option></select>
+</div>
+<div id="full-timeline" class="timeline-container"></div>
+</div>
+
+<!-- 技术文件 -->
+<div class="page" id="page-files">
+<div class="page-header"><div><h1>技术文件</h1><div class="subtitle">管理资产相关的技术文档、证书、报告等文件</div></div></div>
+<div class="filter-bar">
+<select id="file-asset-select" onchange="renderFileManager()"><option value="">选择资产...</option></select>
+<input type="text" id="file-search" placeholder="搜索文件名..." onkeyup="renderFileManager()">
+</div>
+<div id="file-manager-content"></div>
+</div>
+
+<!-- 用户管理 -->
+<div class="page" id="page-users">
+<div class="page-header">
+<div><h1>用户管理</h1><div class="subtitle">管理系统用户账号和权限</div></div>
+<button class="btn btn-primary" onclick="showUserModal()">➕ 新增用户</button>
+</div>
+<div style="background:var(--bg);border-radius:12px;padding:16px 20px;margin-bottom:20px;border:1px solid var(--border)">
+<strong style="color:var(--primary)">权限说明：</strong>
+<span style="display:inline-block;margin:4px 8px"><span class="role-badge admin">管理员</span> 可操作所有功能</span>
+<span style="display:inline-block;margin:4px 8px"><span class="role-badge operator">操作员</span> 可查看和修改资产状态</span>
+<span style="display:inline-block;margin:4px 8px"><span class="role-badge guest">访客</span> 仅可查看</span>
+</div>
+<div class="user-grid" id="user-grid"></div>
+</div>
+
+</main>
+</div>
+
+<!-- 登录模态框 -->
+<div class="modal login-modal" id="modal-login">
+<div class="modal-content">
+<div class="modal-header"><h3>👤 用户登录</h3><button class="modal-close" onclick="closeModal('modal-login')">&times;</button></div>
+<div class="modal-body">
+<div class="login-form">
+<div class="form-group"><label>用户名</label><input type="text" id="login-username" placeholder="请输入用户名"></div>
+<div class="form-group"><label>密码</label><input type="password" id="login-password" placeholder="请输入密码"></div>
+<button class="btn btn-primary" onclick="doLogin()" style="width:100%;margin-top:16px">登 录</button>
+</div>
+<div class="login-hint">
+<strong>💡 默认账号</strong>
+管理员：admin / admin<br>
+操作员：operator / operator<br>
+访客：guest / guest
+</div>
+</div>
+</div>
+</div>
+
+<!-- 登记新资产模态框 -->
+<div class="modal" id="modal-add">
+<div class="modal-content">
+<div class="modal-header"><h3>✈️ 登记新资产</h3><button class="modal-close" onclick="closeModal('modal-add')">&times;</button></div>
+<div class="modal-body">
+<div class="form-section">
+<h4>基本信息</h4>
+<div class="form-grid">
+<div class="form-group"><label>资产编号 <span class="required">*</span></label><input type="text" id="add-code" placeholder="如：ENG-2024-001"></div>
+<div class="form-group"><label>资产类型 <span class="required">*</span></label><select id="add-type"><option value="engine">发动机</option><option value="aircraft">飞机</option></select></div>
+<div class="form-group"><label>型号 <span class="required">*</span></label><input type="text" id="add-model" placeholder="如：CFM56-5B"></div>
+<div class="form-group"><label>序列号 <span class="required">*</span></label><input type="text" id="add-serial" placeholder="制造商序列号"></div>
+<div class="form-group"><label>制造商</label><input type="text" id="add-manufacturer" placeholder="如：CFM International"></div>
+<div class="form-group"><label>生产日期</label><input type="date" id="add-date"></div>
+</div>
+</div>
+<div class="llp-section">
+<h5>初始 LLP 数据登记</h5>
+<div class="form-grid">
+<div class="form-group"><label>TSN (自新件小时)</label><input type="number" id="add-tsn" placeholder="0" step="0.1"></div>
+<div class="form-group"><label>CSN (自新件循环)</label><input type="number" id="add-csn" placeholder="0"></div>
+<div class="form-group"><label>TSO (自大修小时)</label><input type="number" id="add-tso" placeholder="0" step="0.1"></div>
+<div class="form-group"><label>CSO (自大修循环)</label><input type="number" id="add-cso" placeholder="0"></div>
+<div class="form-group"><label>TSLSV (自上次SV小时)</label><input type="number" id="add-tslsv" placeholder="0" step="0.1"></div>
+<div class="form-group"><label>CSLSV (自上次SV循环)</label><input type="number" id="add-cslsv" placeholder="0"></div>
+</div>
+</div>
+<div class="form-section">
+<h4>其他信息</h4>
+<div class="form-grid" style="grid-template-columns:repeat(2,1fr)">
+<div class="form-group"><label>登记人</label><input type="text" id="add-registrant" readonly style="background:#f7fafc"></div>
+<div class="form-group"><label>登记日期</label><input type="date" id="add-reg-date"></div>
+</div>
+<div class="form-group full"><label>适航证信息</label><textarea id="add-airworthiness" placeholder="适航证号、有效期、颁发机构等"></textarea></div>
+<div class="form-group full"><label>技术备注</label><textarea id="add-notes" placeholder="关键技术参数、改装记录、特殊限制等"></textarea></div>
+</div>
+</div>
+<div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-add')">取消</button><button class="btn btn-primary" onclick="saveAsset()">保存资产</button></div>
+</div>
+</div>
+
+<!-- 资产详情模态框 -->
+<div class="modal" id="modal-detail">
+<div class="modal-content">
+<div class="modal-header"><h3 id="detail-title">资产详情</h3><button class="modal-close" onclick="closeModal('modal-detail')">&times;</button></div>
+<div class="modal-body">
+<div class="detail-header">
+<div class="info"><h2 id="detail-name">-</h2><div class="meta" id="detail-meta">-</div></div>
+<div style="display:flex;gap:10px" id="detail-actions">
+<button class="btn btn-primary" onclick="showStatusModal()" id="btn-change-status">🔄 变更状态</button>
+<button class="btn btn-secondary" onclick="exportAssetExcel()" id="btn-export-asset">📥 导出Excel</button>
+</div>
+</div>
+<div style="margin-bottom:20px"><span id="detail-status" class="status">-</span></div>
+<div class="detail-grid">
+<div class="detail-card">
+<h4>📋 基本信息</h4>
+<div class="row"><span class="label">资产编号</span><span class="value" id="d-code">-</span></div>
+<div class="row"><span class="label">资产类型</span><span class="value" id="d-type">-</span></div>
+<div class="row"><span class="label">序列号</span><span class="value" id="d-serial">-</span></div>
+<div class="row"><span class="label">制造商</span><span class="value" id="d-manufacturer">-</span></div>
+<div class="row"><span class="label">生产日期</span><span class="value" id="d-date">-</span></div>
+<div class="row"><span class="label">登记人</span><span class="value" id="d-registrant">-</span></div>
+<div class="row"><span class="label">登记日期</span><span class="value" id="d-regdate">-</span></div>
+</div>
+<div class="detail-card">
+<h4>🔧 当前 LLP 数据</h4>
+<div class="row"><span class="label">TSN (自新件)</span><span class="value" id="d-tsn">-</span></div>
+<div class="row"><span class="label">CSN (自新件)</span><span class="value" id="d-csn">-</span></div>
+<div class="row"><span class="label">TSO (自大修)</span><span class="value" id="d-tso">-</span></div>
+<div class="row"><span class="label">CSO (自大修)</span><span class="value" id="d-cso">-</span></div>
+<div class="row"><span class="label">TSLSV (自上次SV)</span><span class="value" id="d-tslsv">-</span></div>
+<div class="row"><span class="label">CSLSV (自上次SV)</span><span class="value" id="d-cslsv">-</span></div>
+</div>
+<div class="detail-card" style="grid-column:1/-1"><h4>📝 技术备注</h4><p id="d-notes" style="color:var(--text-light);font-size:13px;line-height:1.6;margin-top:10px">-</p></div>
+<div class="detail-card" style="grid-column:1/-1">
+<h4>📎 技术文件资料 <span class="status" id="file-count-badge" style="margin-left:8px;padding:2px 8px;font-size:11px">0</span></h4>
+<div id="detail-file-list" style="margin-top:12px"></div>
+<div class="file-upload-area" id="detail-upload-area" onclick="document.getElementById('detail-file-input').click()" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+<input type="file" id="detail-file-input" class="file-input" multiple onchange="handleDetailFileSelect(event)">
+<div style="font-size:32px;margin-bottom:8px">📁</div>
+<div style="font-size:13px;color:var(--text-light);margin-bottom:4px">点击选择文件或拖拽到此处上传</div>
+<div style="font-size:11px;color:var(--text-light);opacity:.7">支持 PDF、图片、Word、Excel 等格式（最大50MB）</div>
+</div>
+</div>
+</div>
+<h4 style="margin:24px 0 16px;font-size:16px">📊 状态流转历史</h4>
+<div id="detail-timeline" class="timeline"></div>
+</div>
+</div>
+</div>
+
+<!-- 状态变更模态框 -->
+<div class="modal" id="modal-status">
+<div class="modal-content" style="max-width:680px">
+<div class="modal-header"><h3>🔄 变更资产状态 & 更新LLP数据</h3><button class="modal-close" onclick="closeModal('modal-status')">&times;</button></div>
+<div class="modal-body">
+<p style="margin-bottom:16px;font-size:13px;color:var(--text-light)">状态变更时必须更新LLP数据，所有变更将被记录到资产履历中</p>
+<div class="form-section"><h4>目标状态</h4>
+<div class="status-select">
+<button class="status-btn" data-status="instock" onclick="selectStatus(this)">📦 在库</button>
+<button class="status-btn" data-status="rented" onclick="selectStatus(this)">📤 出租出库</button>
+<button class="status-btn" data-status="repair" onclick="selectStatus(this)">🔧 维修出库</button>
+<button class="status-btn" data-status="disposed" onclick="selectStatus(this)">💰 处置出库</button>
+<button class="status-btn" data-status="scrap" onclick="selectStatus(this)">🗑️ 报废出库</button>
+</div>
+</div>
+<div class="llp-section">
+<h5>更新 LLP 数据（变更后最新值）</h5>
+<div class="form-grid">
+<div class="form-group"><label>TSN <span class="required">*</span></label><input type="number" id="st-tsn" step="0.1"></div>
+<div class="form-group"><label>CSN <span class="required">*</span></label><input type="number" id="st-csn"></div>
+<div class="form-group"><label>TSO</label><input type="number" id="st-tso" step="0.1"></div>
+<div class="form-group"><label>CSO</label><input type="number" id="st-cso"></div>
+<div class="form-group"><label>TSLSV</label><input type="number" id="st-tslsv" step="0.1"></div>
+<div class="form-group"><label>CSLSV</label><input type="number" id="st-cslsv"></div>
+</div>
+</div>
+<div class="form-section">
+<h4>变更信息</h4>
+<div class="form-group full"><label>变更原因/备注 <span class="required">*</span></label><textarea id="st-reason" placeholder="详细说明状态变更原因"></textarea></div>
+<div class="form-grid" style="grid-template-columns:repeat(2,1fr)">
+<div class="form-group"><label>操作人</label><input type="text" id="st-operator" readonly style="background:#f7fafc"></div>
+<div class="form-group"><label>变更日期</label><input type="date" id="st-date"></div>
+</div>
+</div>
+</div>
+<div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-status')">取消</button><button class="btn btn-primary" onclick="confirmStatusChange()">确认变更</button></div>
+</div>
+</div>
+
+<!-- 用户管理模态框 -->
+<div class="modal" id="modal-user">
+<div class="modal-content" style="max-width:480px">
+<div class="modal-header"><h3>👤 新增用户</h3><button class="modal-close" onclick="closeModal('modal-user')">&times;</button></div>
+<div class="modal-body">
+<div class="form-grid" style="grid-template-columns:1fr">
+<div class="form-group"><label>用户名 <span class="required">*</span></label><input type="text" id="u-username" placeholder="登录账号"></div>
+<div class="form-group"><label>密码 <span class="required">*</span></label><input type="password" id="u-password" placeholder="登录密码"></div>
+<div class="form-group"><label>角色 <span class="required">*</span></label><select id="u-role"><option value="">请选择角色</option><option value="admin">管理员</option><option value="operator">操作员</option><option value="guest">访客</option></select></div>
+</div>
+</div>
+<div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-user')">取消</button><button class="btn btn-primary" onclick="saveUser()">保存用户</button></div>
+</div>
+</div>
+
+<script>
+// ==================== 权限配置 ====================
+const ROLES = {
+admin: {
+name: '管理员',
+canEdit: true,
+canAdd: true,
+canManageUsers: true,
+canUpload: true,
+canDelete: true,
+icon: '👑',
+color: '#ffd700',
+hint: '您拥有完整的管理权限，可进行所有操作'
+},
+operator: {
+name: '操作员',
+canEdit: true,
+canAdd: true,
+canManageUsers: false,
+canUpload: true,
+canDelete: false,
+icon: '🔧',
+color: '#90cdf4',
+hint: '您可以查看、修改资产状态及上传文件，但无法管理用户或删除资产'
+},
+guest: {
+name: '访客',
+canEdit: false,
+canAdd: false,
+canManageUsers: false,
+canUpload: false,
+canDelete: false,
+icon: '👁️',
+color: '#a0aec0',
+hint: '您仅可查看资产数据，无法进行修改、上传等操作'
+}
+};
+
+// ==================== 数据存储 ====================
+let currentUser = JSON.parse(localStorage.getItem('asset_current_user') || 'null');
+let users = JSON.parse(localStorage.getItem('asset_users') || '[]');
+let assets = JSON.parse(localStorage.getItem('asset_assets') || '[]');
+let history = JSON.parse(localStorage.getItem('asset_history') || '[]');
+let currentAsset = null;
+let selectedStatus = null;
+let fileDB = null;
+
+// ==================== 初始化 ====================
+document.addEventListener('DOMContentLoaded', function() {
+// 初始化默认用户
+if (users.length === 0) {
+users = [
+{id: '1', username: 'admin', password: 'admin', role: 'admin', status: 'active', createdAt: new Date().toISOString()},
+{id: '2', username: 'operator', password: 'operator', role: 'operator', status: 'active', createdAt: new Date().toISOString()},
+{id: '3', username: 'guest', password: 'guest', role: 'guest', status: 'active', createdAt: new Date().toISOString()}
+];
+localStorage.setItem('asset_users', JSON.stringify(users));
+}
+
+// 初始化默认资产
+if (assets.length === 0) {
+assets = [
+{id: '1', code: 'ENG-2024-001', type: 'engine', model: 'CFM56-5B', serial: 'SN-88234', manufacturer: 'CFM International', date: '2020-03-15', tsn: 15420.5, csn: 8934, tso: 3420.2, cso: 1892, tslsv: 520.5, cslsv: 312, airworthiness: '适航证号: EASA.A.12345', notes: '正常维护中', status: 'instock', createTime: '2024-01-15T08:30:00Z', lastUpdate: '2024-03-20T14:22:00Z', registrant: 'admin', regDate: '2024-01-15'},
+{id: '2', code: 'AC-2023-045', type: 'aircraft', model: 'A320-214', serial: 'MSN-4821', manufacturer: 'Airbus', date: '2018-06-22', tsn: 28450.0, csn: 12560, tso: 8450.0, cso: 3892, tslsv: 1200.0, cslsv: 542, airworthiness: '适航证号: CAAC-AW-67890', notes: '租赁给南方航空', status: 'rented', createTime: '2023-09-10T10:15:00Z', lastUpdate: '2024-02-15T09:45:00Z', registrant: 'admin', regDate: '2023-09-10'}
+];
+localStorage.setItem('asset_assets', JSON.stringify(assets));
+}
+
+// 初始化日期字段
+document.getElementById('add-reg-date').value = new Date().toISOString().split('T')[0];
+document.getElementById('st-date').value = new Date().toISOString().split('T')[0];
+
+// 初始化文件数据库
+initFileDB().then(() => console.log('文件数据库初始化成功')).catch(err => console.error('文件数据库初始化失败:', err));
+
+// 更新UI
+updateUserUI();
+showPage('dashboard');
+
+// 绑定回车登录
+document.getElementById('login-password').addEventListener('keypress', function(e) {
+if (e.key === 'Enter') doLogin();
+});
+});
+
+// ==================== 用户认证 ====================
+function showLoginModal() {
+document.getElementById('modal-login').classList.add('active');
+document.getElementById('login-username').value = '';
+document.getElementById('login-password').value = '';
+setTimeout(() => document.getElementById('login-username').focus(), 100);
+}
+
+function doLogin() {
+const username = document.getElementById('login-username').value.trim();
+const password = document.getElementById('login-password').value;
+
+if (!username || !password) {
+alert('请输入用户名和密码');
+return;
+}
+
+const user = users.find(u => u.username === username && u.password === password && u.status === 'active');
+if (user) {
+currentUser = user;
+localStorage.setItem('asset_current_user', JSON.stringify(currentUser));
+closeModal('modal-login');
+updateUserUI();
+showPage('dashboard');
+alert('登录成功！欢迎 ' + user.username);
+} else {
+alert('用户名或密码错误，或账号已被禁用');
+}
+}
+
+function logout() {
+if (confirm('确定要退出登录吗？')) {
+currentUser = null;
+localStorage.removeItem('asset_current_user');
+updateUserUI();
+showPage('dashboard');
+}
+}
+
+function updateUserUI() {
+const userSection = document.getElementById('userSection');
+const userAvatar = document.getElementById('userAvatar');
+const userName = document.getElementById('userName');
+const userRole = document.getElementById('userRole');
+const permissionHint = document.getElementById('permissionHint');
+const loginBtn = document.getElementById('loginBtn');
+
+if (currentUser) {
+const role = ROLES[currentUser.role];
+userAvatar.textContent = role.icon;
+userName.textContent = currentUser.username;
+userRole.textContent = role.name;
+userRole.className = 'user-role role-' + currentUser.role;
+permissionHint.textContent = role.hint;
+permissionHint.className = 'permission-hint ' + currentUser.role;
+loginBtn.textContent = '退出';
+loginBtn.onclick = logout;
+
+// 应用权限控制
+applyPermissions();
+} else {
+userAvatar.textContent = '👤';
+userName.textContent = '未登录';
+userRole.textContent = '-';
+userRole.className = 'user-role';
+permissionHint.textContent = '请先登录以使用系统';
+permissionHint.className = 'permission-hint';
+loginBtn.textContent = '登录';
+loginBtn.onclick = showLoginModal;
+
+// 禁用所有编辑功能
+applyGuestRestrictions();
+}
+}
+
+function applyPermissions() {
+if (!currentUser) return;
+const role = ROLES[currentUser.role];
+
+// 控制导航项
+document.getElementById('nav-add').style.display = role.canAdd ? 'flex' : 'none';
+document.getElementById('nav-users').style.display = role.canManageUsers ? 'flex' : 'none';
+
+// 控制按钮
+document.getElementById('btn-add-asset').style.display = role.canAdd ? 'inline-flex' : 'none';
+document.getElementById('btn-add-asset2').style.display = role.canAdd ? 'inline-flex' : 'none';
+
+// 控制只读提示
+document.getElementById('assets-readonly-notice').style.display = role.canEdit ? 'none' : 'flex';
+
+// 控制文件上传区域
+document.getElementById('detail-upload-area').style.display = role.canUpload ? 'block' : 'none';
+document.getElementById('btn-change-status').style.display = role.canEdit ? 'inline-flex' : 'none';
+// 控制导出按钮 - 所有已登录用户都可以导出
+document.getElementById('btn-export-asset').style.display = 'inline-flex';
+}
+
+function applyGuestRestrictions() {
+// 隐藏编辑相关导航
+document.getElementById('nav-add').style.display = 'none';
+document.getElementById('nav-users').style.display = 'none';
+
+// 隐藏编辑按钮
+document.getElementById('btn-add-asset').style.display = 'none';
+document.getElementById('btn-add-asset2').style.display = 'none';
+document.getElementById('btn-change-status').style.display = 'none';
+
+// 显示只读提示
+document.getElementById('assets-readonly-notice').style.display = 'flex';
+
+// 隐藏文件上传
+document.getElementById('detail-upload-area').style.display = 'none';
+// 隐藏导出按钮
+document.getElementById('btn-export-asset').style.display = 'none';
+}
+
+// ==================== 页面导航 ====================
+function showPage(page) {
+// 未登录时只允许看概览
+if (!currentUser && page !== 'dashboard') {
+alert('请先登录');
+showLoginModal();
+return;
+}
+
+document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+const pageEl = document.getElementById('page-' + page);
+const navEl = document.getElementById('nav-' + page);
+if (pageEl) pageEl.classList.add('active');
+if (navEl) navEl.classList.add('active');
+
+switch(page) {
+case 'dashboard': updateDashboard(); break;
+case 'assets': renderAssets(); break;
+case 'report': renderReport(); break;
+case 'timeline': renderTimeline(); break;
+case 'files': renderFileManager(); break;
+case 'users': if (currentUser && ROLES[currentUser.role].canManageUsers) renderUsers(); break;
+}
+}
+
+// ==================== 常量 ====================
+const STATUS_MAP = {
+instock: {label: '在库', class: 'st-in', color: '#38a169'},
+rented: {label: '出租出库', class: 'st-re', color: '#3182ce'},
+repair: {label: '维修出库', class: 'st-rp', color: '#d69e2e'},
+disposed: {label: '处置出库', class: 'st-di', color: '#718096'},
+scrap: {label: '报废出库', class: 'st-sc', color: '#e53e3e'}
+};
+const TYPE_MAP = {aircraft: '飞机', engine: '发动机'};
+
+// ==================== 资产统计 ====================
+function updateDashboard() {
+const stats = {instock: 0, rented: 0, repair: 0, disposed: 0, scrap: 0};
+assets.forEach(a => { if (stats[a.status] !== undefined) stats[a.status]++; });
+
+document.getElementById('stat-in').textContent = stats.instock;
+document.getElementById('stat-re').textContent = stats.rented;
+document.getElementById('stat-rp').textContent = stats.repair;
+document.getElementById('stat-di').textContent = stats.disposed;
+document.getElementById('stat-sc').textContent = stats.scrap;
+document.getElementById('stat-total').textContent = assets.length;
+
+// 最近变更
+const recent = history.slice(0, 5);
+const container = document.getElementById('recent-changes');
+if (!recent.length) {
+container.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><h3>暂无变更记录</h3></div>';
+} else {
+container.innerHTML = '<div class="timeline">' + recent.map(h => {
+const s = STATUS_MAP[h.to];
+return `<div class="timeline-item"><div class="time"><span class="date">${new Date(h.time).toLocaleDateString()}</span></div><div class="content"><div class="title">${h.assetName} <span style="color:${s.color}">→ ${s.label}</span></div><div class="desc">${h.reason}</div></div></div>`;
+}).join('') + '</div>';
+}
+}
+
+// ==================== 资产卡片 ====================
+function renderAssets() {
+const search = document.getElementById('search-asset').value.toLowerCase();
+const type = document.getElementById('filter-type').value;
+const status = document.getElementById('filter-status').value;
+
+const filtered = assets.filter(a => {
+const matchSearch = !search || a.code.toLowerCase().includes(search) || a.model.toLowerCase().includes(search) || a.serial.toLowerCase().includes(search);
+const matchType = !type || a.type === type;
+const matchStatus = !status || a.status === status;
+return matchSearch && matchType && matchStatus;
+});
+
+const grid = document.getElementById('asset-list');
+if (!filtered.length) {
+grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🛩️</div><h3>暂无资产数据</h3></div>';
+return;
+}
+
+const canEdit = currentUser && ROLES[currentUser.role].canEdit;
+
+Promise.all(filtered.map(a => getFilesByAsset(a.id).then(files => ({...a, fileCount: files.length})))).then(assetsWithFiles => {
+grid.innerHTML = assetsWithFiles.map(a => {
+const sm = STATUS_MAP[a.status];
+const ty = TYPE_MAP[a.type];
+const cardClass = canEdit ? '' : 'readonly';
+const onclick = canEdit ? `onclick="showDetail('${a.id}')"` : '';
+
+// 获取最新流转记录
+const assetHistory = history.filter(h => h.assetId == a.id).sort((x, y) => new Date(y.time) - new Date(x.time));
+const latestRecord = assetHistory[0];
+let historyHtml = '<div class="history-preview"><div class="label">📋 最新流转记录</div><div class="content">暂无记录</div></div>';
+if (latestRecord) {
+const statusLabel = STATUS_MAP[latestRecord.to] ? STATUS_MAP[latestRecord.to].label : latestRecord.to;
+historyHtml = `<div class="history-preview"><div class="label">📋 最新流转记录</div><div class="content">${statusLabel} · ${latestRecord.reason}</div><div class="time">${new Date(latestRecord.time).toLocaleDateString()} · ${latestRecord.operator}</div></div>`;
+}
+
+return `<div class="asset-card ${cardClass}" ${onclick}>
+<div class="header"><span class="type">${ty}</span><div class="id">${a.code}</div><div class="name">${a.model}</div></div>
+<div class="body">
+<div class="serial-row"><span>序列号</span><b>${a.serial || '-'}</b></div>
+${historyHtml}
+<div class="footer"><span class="status ${sm.class}">${sm.label}</span><span style="color:var(--text-light);font-size:11px">📎 ${a.fileCount}</span></div>
+</div>
+</div>`;
+}).join('');
+});
+}
+
+// ==================== 资产报表 ====================
+function renderReport() {
+const search = document.getElementById('report-search').value.toLowerCase();
+const type = document.getElementById('report-type').value;
+const status = document.getElementById('report-status').value;
+const sort = document.getElementById('report-sort').value;
+
+let filtered = assets.filter(a => {
+const matchSearch = !search || a.code.toLowerCase().includes(search) || a.model.toLowerCase().includes(search);
+const matchType = !type || a.type === type;
+const matchStatus = !status || a.status === status;
+return matchSearch && matchType && matchStatus;
+});
+
+filtered.sort((a, b) => {
+if (sort === 'code') return a.code.localeCompare(b.code);
+if (sort === 'model') return a.model.localeCompare(b.model);
+if (sort === 'status') return a.status.localeCompare(b.status);
+if (sort === 'update') return new Date(b.lastUpdate || 0) - new Date(a.lastUpdate || 0);
+return 0;
+});
+
+const canEdit = currentUser && ROLES[currentUser.role].canEdit;
+
+const tbody = document.getElementById('report-body');
+tbody.innerHTML = filtered.map(a => {
+const sm = STATUS_MAP[a.status];
+const ty = TYPE_MAP[a.type];
+const cursor = canEdit ? 'pointer' : 'default';
+const onclick = canEdit ? `onclick="showDetail('${a.id}')"` : '';
+return `<tr ${onclick} style="cursor:${cursor}">
+<td class="asset-code">${a.code}</td>
+<td>${ty}</td>
+<td>${a.model}</td>
+<td>${a.serial}</td>
+<td>${a.manufacturer || '-'}</td>
+<td>${a.date || '-'}</td>
+<td><span class="status ${sm.class}">${sm.label}</span></td>
+<td>${a.tsn || 0}</td>
+<td>${a.csn || 0}</td>
+<td>${a.tso || 0}</td>
+<td>${a.cso || 0}</td>
+<td>${a.registrant || '-'}</td>
+<td>${a.regDate || '-'}</td>
+<td>${a.lastUpdate ? new Date(a.lastUpdate).toLocaleDateString() : '-'}</td>
+</tr>`;
+}).join('');
+}
+
+function exportReport(fmt) {
+if (!currentUser) {
+alert('请先登录');
+return;
+}
+if (fmt === 'csv') {
+let csv = '\uFEFF资产编号,类型,型号,序列号,状态,TSN,CSN\n';
+assets.forEach(a => { csv += `${a.code},${TYPE_MAP[a.type]},${a.model},${a.serial},${STATUS_MAP[a.status].label},${a.tsn},${a.csn}\n`; });
+const blob = new Blob([csv], {type: 'text/csv'});
+const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '资产报表.csv'; a.click();
+} else {
+const blob = new Blob([JSON.stringify(assets, null, 2)], {type: 'application/json'});
+const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '资产数据.json'; a.click();
+}
+}
+
+// ==================== 导出单个资产Excel ====================
+function exportAssetExcel() {
+if (!currentAsset) {
+alert('资产数据异常');
+return;
+}
+
+const asset = currentAsset;
+const statusLabel = STATUS_MAP[asset.status] ? STATUS_MAP[asset.status].label : asset.status;
+const typeLabel = TYPE_MAP[asset.type] || asset.type;
+
+// 构建Excel内容（HTML表格格式）
+let html = `
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="UTF-8"><style>table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#1a365d;color:#fff}</style></head>
+<body>
+<table>
+<thead><tr><th colspan="2">${asset.code} - 资产信息</th></tr></thead>
+<tbody>
+<tr><td>资产编号</td><td>${asset.code}</td></tr>
+<tr><td>资产类型</td><td>${typeLabel}</td></tr>
+<tr><td>型号</td><td>${asset.model}</td></tr>
+<tr><td>序列号</td><td>${asset.serial}</td></tr>
+<tr><td>制造商</td><td>${asset.manufacturer || '-'}</td></tr>
+<tr><td>生产日期</td><td>${asset.date || '-'}</td></tr>
+<tr><td>当前状态</td><td>${statusLabel}</td></tr>
+<tr><td>TSN (自新件)</td><td>${asset.tsn || 0}</td></tr>
+<tr><td>CSN (自新件)</td><td>${asset.csn || 0}</td></tr>
+<tr><td>TSO (自大修)</td><td>${asset.tso || 0}</td></tr>
+<tr><td>CSO (自大修)</td><td>${asset.cso || 0}</td></tr>
+<tr><td>TSLSV (自上次SV)</td><td>${asset.tslsv || 0}</td></tr>
+<tr><td>CSLSV (自上次SV)</td><td>${asset.cslsv || 0}</td></tr>
+<tr><td>登记人</td><td>${asset.registrant || '-'}</td></tr>
+<tr><td>登记日期</td><td>${asset.regDate || '-'}</td></tr>
+<tr><td>最后更新</td><td>${asset.lastUpdate ? new Date(asset.lastUpdate).toLocaleString() : '-'}</td></tr>
+<tr><td>适航证信息</td><td>${asset.airworthiness || '-'}</td></tr>
+<tr><td>技术备注</td><td>${asset.notes || '-'}</td></tr>
+</tbody>
+</table>
+</body>
+</html>`;
+
+const blob = new Blob([html], {type: 'application/vnd.ms-excel'});
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = `${asset.code}_资产信息.xls`;
+a.click();
+}
+
+// ==================== 流转记录 ====================
+function renderTimeline() {
+const search = document.getElementById('timeline-search').value.toLowerCase();
+const type = document.getElementById('timeline-type').value;
+
+let filtered = history.filter(h => {
+const matchSearch = !search || h.assetName.toLowerCase().includes(search) || h.assetCode.toLowerCase().includes(search);
+const matchType = !type || h.to === type;
+return matchSearch && matchType;
+});
+
+const container = document.getElementById('full-timeline');
+if (!filtered.length) {
+container.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><h3>暂无流转记录</h3></div>';
+return;
+}
+
+container.innerHTML = '<div class="timeline">' + filtered.map(h => {
+const s = STATUS_MAP[h.to];
+let lifeHtml = '';
+if (h.lifeData) {
+lifeHtml = '<div class="life-changes">' +
+Object.entries(h.lifeData).map(([k, v]) => `<div class="life-change"><span>${k.toUpperCase()}</span><span>${v}</span></div>`).join('') +
+'</div>';
+}
+return `<div class="timeline-item">
+<div class="time"><span class="date">${new Date(h.time).toLocaleDateString()}</span></div>
+<div class="content"><div class="title">${h.assetName} <span style="color:${s.color}">→ ${s.label}</span></div>
+<div class="desc">${h.reason} · 操作人: ${h.operator}</div>${lifeHtml}</div>
+</div>`;
+}).join('') + '</div>';
+}
+
+// ==================== 资产登记 ====================
+function showAddModal() {
+if (!currentUser) {
+alert('请先登录');
+showLoginModal();
+return;
+}
+if (!ROLES[currentUser.role].canAdd) {
+alert('您没有添加权限');
+return;
+}
+document.getElementById('modal-add').classList.add('active');
+document.getElementById('add-registrant').value = currentUser.username;
+}
+
+function saveAsset() {
+const code = document.getElementById('add-code').value.trim();
+const model = document.getElementById('add-model').value.trim();
+const serial = document.getElementById('add-serial').value.trim();
+
+if (!code || !model || !serial) { alert('请填写必填项'); return; }
+if (assets.find(a => a.code === code)) { alert('资产编号已存在'); return; }
+
+const newAsset = {
+id: Date.now().toString(),
+code, type: document.getElementById('add-type').value, model, serial,
+manufacturer: document.getElementById('add-manufacturer').value.trim(),
+date: document.getElementById('add-date').value,
+tsn: parseFloat(document.getElementById('add-tsn').value) || 0,
+csn: parseInt(document.getElementById('add-csn').value) || 0,
+tso: parseFloat(document.getElementById('add-tso').value) || 0,
+cso: parseInt(document.getElementById('add-cso').value) || 0,
+tslsv: parseFloat(document.getElementById('add-tslsv').value) || 0,
+cslsv: parseInt(document.getElementById('add-cslsv').value) || 0,
+airworthiness: document.getElementById('add-airworthiness').value.trim(),
+notes: document.getElementById('add-notes').value.trim(),
+status: 'instock',
+createTime: new Date().toISOString(),
+lastUpdate: new Date().toISOString(),
+registrant: currentUser.username,
+regDate: document.getElementById('add-reg-date').value
+};
+
+assets.push(newAsset);
+localStorage.setItem('asset_assets', JSON.stringify(assets));
+
+history.unshift({
+assetId: newAsset.id, assetName: newAsset.model, assetCode: newAsset.code,
+from: '', to: 'instock', reason: '资产登记入库', operator: currentUser.username,
+time: new Date().toISOString(), lifeData: {tsn: newAsset.tsn, csn: newAsset.csn}
+});
+localStorage.setItem('asset_history', JSON.stringify(history));
+
+closeModal('modal-add');
+alert('资产登记成功！');
+updateDashboard(); renderAssets(); renderReport();
+}
+
+// ==================== 资产详情 ====================
+function showDetail(id) {
+if (!currentUser) {
+alert('请先登录');
+showLoginModal();
+return;
+}
+
+const a = assets.find(x => x.id == id);
+if (!a) return;
+currentAsset = a;
+
+const s = STATUS_MAP[a.status];
+document.getElementById('detail-name').textContent = a.model;
+document.getElementById('detail-meta').textContent = a.code + ' | ' + a.serial;
+document.getElementById('detail-status').className = 'status ' + s.class;
+document.getElementById('detail-status').innerHTML = s.label;
+
+// 填充详情
+document.getElementById('d-code').textContent = a.code;
+document.getElementById('d-type').textContent = TYPE_MAP[a.type];
+document.getElementById('d-serial').textContent = a.serial;
+document.getElementById('d-manufacturer').textContent = a.manufacturer || '-';
+document.getElementById('d-date').textContent = a.date || '-';
+document.getElementById('d-registrant').textContent = a.registrant || '-';
+document.getElementById('d-regdate').textContent = a.regDate || '-';
+document.getElementById('d-tsn').textContent = (a.tsn || 0) + ' hrs';
+document.getElementById('d-csn').textContent = (a.csn || 0) + ' cyc';
+document.getElementById('d-tso').textContent = (a.tso || 0) + ' hrs';
+document.getElementById('d-cso').textContent = (a.cso || 0) + ' cyc';
+document.getElementById('d-tslsv').textContent = (a.tslsv || 0) + ' hrs';
+document.getElementById('d-cslsv').textContent = (a.cslsv || 0) + ' cyc';
+document.getElementById('d-notes').textContent = a.notes || '无';
+
+// 历史记录
+const th = history.filter(h => h.assetId == a.id);
+document.getElementById('detail-timeline').innerHTML = th.length ? th.map(h => {
+const st = STATUS_MAP[h.to];
+return `<div class="timeline-item"><div class="time"><span class="date">${new Date(h.time).toLocaleDateString()}</span></div>
+<div class="content"><div class="title" style="color:${st.color}">→ ${st.label}</div><div class="desc">${h.reason} · ${h.operator}</div></div></div>`;
+}).join('') : '<p style="color:var(--text-light);padding:10px">暂无状态变更记录</p>';
+
+renderDetailFileList();
+document.getElementById('modal-detail').classList.add('active');
+}
+
+function showStatusModal() {
+if (!currentAsset) return;
+if (!ROLES[currentUser.role].canEdit) {
+alert('您没有编辑权限');
+return;
+}
+
+selectedStatus = null;
+document.querySelectorAll('.status-btn').forEach(b => b.classList.remove('active'));
+
+document.getElementById('st-tsn').value = currentAsset.tsn || 0;
+document.getElementById('st-csn').value = currentAsset.csn || 0;
+document.getElementById('st-tso').value = currentAsset.tso || 0;
+document.getElementById('st-cso').value = currentAsset.cso || 0;
+document.getElementById('st-tslsv').value = currentAsset.tslsv || 0;
+document.getElementById('st-cslsv').value = currentAsset.cslsv || 0;
+document.getElementById('st-reason').value = '';
+document.getElementById('st-operator').value = currentUser.username;
+document.getElementById('st-date').value = new Date().toISOString().split('T')[0];
+
+document.getElementById('modal-status').classList.add('active');
+}
+
+function selectStatus(btn) {
+document.querySelectorAll('.status-btn').forEach(b => b.classList.remove('active'));
+btn.classList.add('active');
+selectedStatus = btn.dataset.status;
+}
+
+function confirmStatusChange() {
+if (!selectedStatus) { alert('请选择目标状态'); return; }
+if (selectedStatus === currentAsset.status) { alert('不能变更到相同状态'); return; }
+
+const tsn = parseFloat(document.getElementById('st-tsn').value) || 0;
+const csn = parseInt(document.getElementById('st-csn').value) || 0;
+const reason = document.getElementById('st-reason').value.trim();
+
+if (!reason) { alert('请填写变更原因'); return; }
+
+const idx = assets.findIndex(a => a.id == currentAsset.id);
+if (idx > -1) {
+const oldStatus = assets[idx].status;
+assets[idx].status = selectedStatus;
+assets[idx].tsn = tsn; assets[idx].csn = csn;
+assets[idx].tso = parseFloat(document.getElementById('st-tso').value) || 0;
+assets[idx].cso = parseInt(document.getElementById('st-cso').value) || 0;
+assets[idx].tslsv = parseFloat(document.getElementById('st-tslsv').value) || 0;
+assets[idx].cslsv = parseInt(document.getElementById('st-cslsv').value) || 0;
+assets[idx].lastUpdate = new Date().toISOString();
+localStorage.setItem('asset_assets', JSON.stringify(assets));
+
+history.unshift({
+assetId: currentAsset.id, assetName: currentAsset.model, assetCode: currentAsset.code,
+from: oldStatus, to: selectedStatus, reason, operator: currentUser.username,
+time: new Date(document.getElementById('st-date').value).toISOString(),
+lifeData: {tsn, csn}
+});
+localStorage.setItem('asset_history', JSON.stringify(history));
+
+closeModal('modal-status');
+closeModal('modal-detail');
+alert('状态变更成功！');
+updateDashboard(); renderAssets(); renderReport(); renderTimeline();
+}
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+window.onclick = function(e) { if (e.target.classList.contains('modal')) e.target.classList.remove('active'); };
+
+// ==================== 文件管理 ====================
+function initFileDB() {
+return new Promise((resolve, reject) => {
+const request = indexedDB.open('CASC_FL_FileDB_v201', 1);
+request.onerror = () => reject(request.error);
+request.onsuccess = () => { fileDB = request.result; resolve(fileDB); };
+request.onupgradeneeded = (e) => {
+const db = e.target.result;
+if (!db.objectStoreNames.contains('files')) {
+const store = db.createObjectStore('files', {keyPath: 'id'});
+store.createIndex('assetId', 'assetId', {unique: false});
+}
+};
+});
+}
+
+function getFilesByAsset(assetId) {
+return new Promise((resolve) => {
+if (!fileDB) { resolve([]); return; }
+const tx = fileDB.transaction(['files'], 'readonly');
+const store = tx.objectStore('files');
+const index = store.index('assetId');
+const request = index.getAll(assetId);
+request.onsuccess = () => resolve(request.result || []);
+request.onerror = () => resolve([]);
+});
+}
+
+function saveFile(fileData) {
+return new Promise((resolve, reject) => {
+const tx = fileDB.transaction(['files'], 'readwrite');
+const store = tx.objectStore('files');
+const request = store.put(fileData);
+request.onsuccess = () => resolve();
+request.onerror = () => reject(request.error);
+});
+}
+
+function deleteFile(fileId) {
+return new Promise((resolve, reject) => {
+const tx = fileDB.transaction(['files'], 'readwrite');
+const store = tx.objectStore('files');
+const request = store.delete(fileId);
+request.onsuccess = () => resolve();
+request.onerror = () => reject(request.error);
+});
+}
+
+function getFileById(fileId) {
+return new Promise((resolve) => {
+const tx = fileDB.transaction(['files'], 'readonly');
+const store = tx.objectStore('files');
+const request = store.get(fileId);
+request.onsuccess = () => resolve(request.result);
+request.onerror = () => resolve(null);
+});
+}
+
+function getFileIcon(filename) {
+const ext = filename.split('.').pop().toLowerCase();
+const icons = {pdf:'📄', doc:'📝', docx:'📝', xls:'📊', xlsx:'📊', jpg:'🖼️', jpeg:'🖼️', png:'🖼️'};
+return icons[ext] || '📎';
+}
+
+function formatFileSize(bytes) {
+if (bytes < 1024) return bytes + ' B';
+if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+return (bytes/(1024*1024)).toFixed(1) + ' MB';
+}
+
+async function renderDetailFileList() {
+if (!currentAsset) return;
+const fileList = await getFilesByAsset(currentAsset.id);
+document.getElementById('file-count-badge').textContent = fileList.length;
+const container = document.getElementById('detail-file-list');
+if (!fileList.length) { container.innerHTML = '<div class="empty-files">暂无技术文件</div>'; return; }
+
+const canDelete = currentUser && ROLES[currentUser.role].canDelete;
+
+container.innerHTML = fileList.map(f => `
+<div class="file-list-item">
+<div class="file-info"><span class="file-icon">${getFileIcon(f.name)}</span>
+<div class="file-meta"><div class="file-name">${f.name}</div><div class="file-desc">${formatFileSize(f.size)} · ${new Date(f.uploadTime).toLocaleString()} · ${f.operator}</div></div></div>
+<div class="file-actions">
+<button class="btn btn-secondary" onclick="downloadFile('${f.id}', '${f.name}')">下载</button>
+${canDelete ? `<button class="btn" style="background:var(--danger);color:#fff" onclick="removeFile('${f.id}')">删除</button>` : ''}
+</div>
+</div>`).join('');
+}
+
+function handleDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('dragover'); }
+function handleDragLeave(e) { e.preventDefault(); e.currentTarget.classList.remove('dragover'); }
+function handleDrop(e) {
+e.preventDefault(); e.currentTarget.classList.remove('dragover');
+if (e.dataTransfer.files.length > 0) uploadDetailFiles(e.dataTransfer.files);
+}
+function handleDetailFileSelect(e) { if (e.target.files.length > 0) uploadDetailFiles(e.target.files); }
+
+async function uploadDetailFiles(fileList) {
+if (!currentUser) { alert('请先登录'); return; }
+if (!ROLES[currentUser.role].canUpload) { alert('您没有上传权限'); return; }
+
+for (const file of fileList) {
+if (file.size > 50 * 1024 * 1024) { alert('文件 ' + file.name + ' 超过50MB'); continue; }
+const reader = new FileReader();
+reader.onload = async (e) => {
+await saveFile({
+id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+assetId: currentAsset.id, name: file.name, size: file.size, type: file.type,
+data: e.target.result, uploadTime: new Date().toISOString(), operator: currentUser.username
+});
+await renderDetailFileList();
+alert('上传成功: ' + file.name);
+};
+reader.readAsDataURL(file);
+}
+document.getElementById('detail-file-input').value = '';
+}
+
+async function downloadFile(fileId, filename) {
+const file = await getFileById(fileId);
+if (!file) { alert('文件不存在'); return; }
+const a = document.createElement('a'); a.href = file.data; a.download = filename; a.click();
+}
+
+async function removeFile(fileId) {
+if (!confirm('确定删除此文件？')) return;
+await deleteFile(fileId);
+await renderDetailFileList();
+}
+
+// ==================== 文件管理页面 ====================
+async function renderFileManager() {
+const select = document.getElementById('file-asset-select');
+if (select.options.length <= 1) {
+select.innerHTML = '<option value="">选择资产...</option>' + 
+assets.map(a => `<option value="${a.id}">${a.code} - ${a.model}</option>`).join('');
+}
+const assetId = select.value;
+const search = document.getElementById('file-search').value.toLowerCase();
+const container = document.getElementById('file-manager-content');
+
+if (!assetId) {
+container.innerHTML = '<div class="empty" style="padding:60px"><div class="empty-icon">📁</div><h3>请选择资产查看技术文件</h3></div>';
+return;
+}
+
+const asset = assets.find(a => a.id == assetId);
+let fileList = await getFilesByAsset(assetId);
+if (search) fileList = fileList.filter(f => f.name.toLowerCase().includes(search));
+
+const canUpload = currentUser && ROLES[currentUser.role].canUpload;
+const canDelete = currentUser && ROLES[currentUser.role].canDelete;
+
+let html = `<div style="background:var(--card-bg);border-radius:12px;padding:20px;margin-bottom:20px">
+<h4 style="margin-bottom:12px">${asset.code} - ${asset.model}</h4>
+${canUpload ? `<div style="display:flex;gap:10px;margin-bottom:16px"><button class="btn btn-primary" onclick="document.getElementById('fm-file-input').click()">📎 上传文件</button><input type="file" id="fm-file-input" style="display:none" multiple onchange="uploadFmFiles(this.files, '${assetId}')"></div>` : ''}`;
+
+if (!fileList.length) { html += '<div class="empty-files">暂无技术文件</div>'; }
+else {
+html += '<div>' + fileList.map(f => `
+<div class="file-list-item">
+<div class="file-info"><span class="file-icon">${getFileIcon(f.name)}</span>
+<div class="file-meta"><div class="file-name">${f.name}</div><div class="file-desc">${formatFileSize(f.size)} · ${new Date(f.uploadTime).toLocaleString()}</div></div></div>
+<div class="file-actions">
+<button class="btn btn-secondary" onclick="downloadFile('${f.id}', '${f.name}')">下载</button>
+${canDelete ? `<button class="btn" style="background:var(--danger);color:#fff" onclick="removeFmFile('${f.id}', '${assetId}')">删除</button>` : ''}
+</div>
+</div>`).join('') + '</div>';
+}
+html += '</div>';
+container.innerHTML = html;
+}
+
+async function uploadFmFiles(files, assetId) {
+if (!currentUser || !ROLES[currentUser.role].canUpload) { alert('您没有上传权限'); return; }
+for (const file of files) {
+if (file.size > 50 * 1024 * 1024) { alert('文件过大: ' + file.name); continue; }
+const reader = new FileReader();
+reader.onload = async (e) => {
+await saveFile({
+id: Date.now().toString(), assetId, name: file.name, size: file.size,
+data: e.target.result, uploadTime: new Date().toISOString(), operator: currentUser.username
+});
+await renderFileManager();
+};
+reader.readAsDataURL(file);
+}
+}
+
+async function removeFmFile(fileId, assetId) {
+if (!confirm('确定删除？')) return;
+await deleteFile(fileId);
+await renderFileManager();
+}
+
+// ==================== 用户管理 ====================
+function renderUsers() {
+const grid = document.getElementById('user-grid');
+grid.innerHTML = users.map(u => `
+<div class="user-card">
+<div class="header">
+<div class="avatar ${u.role}">${u.username.charAt(0).toUpperCase()}</div>
+<div class="info"><div class="name">${u.username}</div><div class="username">创建于 ${new Date(u.createdAt).toLocaleDateString()}</div></div>
+<span class="role-badge ${u.role}">${ROLES[u.role].name}</span>
+</div>
+<div class="meta">状态：${u.status === 'active' ? '正常' : '禁用'}</div>
+<div class="actions">
+${u.id !== currentUser.id ? `
+<button class="btn btn-secondary" onclick="resetPassword('${u.id}')">重置密码</button>
+<button class="btn ${u.status === 'active' ? 'btn-secondary' : 'btn-primary'}" onclick="toggleUserStatus('${u.id}')">${u.status === 'active' ? '禁用' : '启用'}</button>
+<button class="btn" style="background:var(--danger);color:#fff" onclick="deleteUser('${u.id}')">删除</button>
+` : '<span style="color:#999">当前用户</span>'}
+</div>
+</div>`).join('');
+}
+
+function showUserModal() {
+document.getElementById('modal-user').classList.add('active');
+document.getElementById('u-username').value = '';
+document.getElementById('u-password').value = '';
+document.getElementById('u-role').value = '';
+}
+
+function saveUser() {
+const username = document.getElementById('u-username').value.trim();
+const password = document.getElementById('u-password').value;
+const role = document.getElementById('u-role').value;
+
+if (!username || !password || !role) { alert('请填写完整信息'); return; }
+if (users.find(u => u.username === username)) { alert('用户名已存在'); return; }
+
+users.push({
+id: Date.now().toString(), username, password, role,
+status: 'active', createdAt: new Date().toISOString()
+});
+localStorage.setItem('asset_users', JSON.stringify(users));
+closeModal('modal-user');
+renderUsers();
+}
+
+function resetPassword(id) {
+const newPwd = prompt('请输入新密码：');
+if (!newPwd) return;
+const u = users.find(x => x.id === id);
+if (u) { u.password = newPwd; localStorage.setItem('asset_users', JSON.stringify(users)); alert('密码已重置'); }
+}
+
+function toggleUserStatus(id) {
+const u = users.find(x => x.id === id);
+if (u) { u.status = u.status === 'active' ? 'inactive' : 'active'; localStorage.setItem('asset_users', JSON.stringify(users)); renderUsers(); }
+}
+
+function deleteUser(id) {
+if (!confirm('确定删除此用户？')) return;
+users = users.filter(u => u.id !== id);
+localStorage.setItem('asset_users', JSON.stringify(users));
+renderUsers();
+}
+</script>
+</body>
+</html>
